@@ -13,7 +13,7 @@ Before running CMake, run either build-extern.cmd or build-extern.sh to download
 #include <zorder_knn/less.hpp>
 
 constexpr std::size_t n = 2;
-using Point = std:array<float, n>;
+using Point = std::array<float, n>;
 std::vector<Point> pts;
 // ...
 std::sort(pts.begin(), pts.end(), zorder_knn::Less<Point, n>());
