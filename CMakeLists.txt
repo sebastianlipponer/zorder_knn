@@ -6,6 +6,7 @@ project(zorder_knn
 )
 
 option(BUILD_EXAMPLE "Build example" ON)
+option(BUILD_BENCHMARKS "Build benchmarks" OFF)
 
 set(CMAKE_DEBUG_POSTFIX "d")
 
@@ -31,4 +32,7 @@ if (BUILD_TESTING)
 endif()
 if (BUILD_EXAMPLE)
     add_subdirectory(example)
+endif()
+if (BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
 endif()
