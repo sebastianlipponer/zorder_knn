@@ -76,6 +76,10 @@ DownloadProject(googletest
     URL     "https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip"
     URL_MD5 "b4911e882c51cba34bebfb5df500a650"
 )
+DownloadProject(benchmark
+    URL     "https://github.com/google/benchmark/archive/refs/tags/v1.10.0.zip"
+    URL_MD5 "b9d183340d4d45bf2e0b1395e96af0fd"
+)
 
 foreach(_build_type IN ITEMS Debug Release)
     BuildProject(googletest
@@ -83,11 +87,17 @@ foreach(_build_type IN ITEMS Debug Release)
         CMAKE_CACHE_ARGS "-Dgtest_force_shared_crt:BOOL=ON"
             "-DCMAKE_DEBUG_POSTFIX:STRING=d"
     )
+    BuildProject(benchmark
+        BUILD_TYPE ${_build_type}
+        CMAKE_CACHE_ARGS "-DBENCHMARK_ENABLE_TESTING:BOOL=OFF"
+            "-DBENCHMARK_ENABLE_WERROR:BOOL=OFF"
+            "-DCMAKE_DEBUG_POSTFIX:STRING=d"
+    )
 endforeach()
 
 # The install step of 'debug' and 'release' projects cannot be executed
 # in parallel since they write common files.
-foreach(_name IN ITEMS googletest)
+foreach(_name IN ITEMS googletest benchmark)
     ExternalProject_Add_StepDependencies(${_name}-release
          install ${_name}-debug-install
     )
