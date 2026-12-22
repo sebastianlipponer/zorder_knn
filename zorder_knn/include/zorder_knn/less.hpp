@@ -9,6 +9,10 @@
 #include <algorithm>
 #include <cassert>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
+
 namespace zorder_knn
 {
 
@@ -71,60 +75,36 @@ FloatSig(uint64_t xi) -> decltype(xi)
     return xi & 0x000fffffffffffffll;
 }
 
-constexpr auto log0_nan = std::numeric_limits<int8_t>::min();
-
-static constexpr
-decltype(log0_nan) log_base2_table[256] = {
-    log0_nan, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
-           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-           5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-           5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-           6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-           6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-           6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-           6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-           7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7
-};
-
-inline auto
-UIntLogBase2(uint32_t x) -> decltype(log0_nan)
+inline int
+UIntLogBase2(uint32_t x)
 {
     assert(x > 0);
 
-    auto log_base2 = log0_nan;
-    auto x16 = x >> 16;
-
-    if (x16)
-    {
-        auto x8 = x16 >> 8;
-        log_base2 = (x8) ? log_base2_table[x8]  + 24
-                         : log_base2_table[x16] + 16;
-    }
-    else
-    {
-        auto x8 = x >> 8;
-        log_base2 = (x8) ? log_base2_table[x8] + 8
-                         : log_base2_table[x];
-    }
-
+#if defined(__GNUC__)
+    return 31 - __builtin_clz(x);
+#elif defined(_MSC_VER)
+    unsigned long log_base2{0};
+    _BitScanReverse(&log_base2, x);
+    return static_cast<int>(log_base2);
+#else
+    int log_base2{0};
+    while (x >>= 1) { ++log_base2; }
     return log_base2;
+#endif
 }
 
-inline auto
-UIntLogBase2(uint64_t x) -> decltype(log0_nan)
+inline int
+UIntLogBase2(uint64_t x)
 {
-    auto x32 = static_cast<uint32_t>(x >> 32);
-    auto log_base2 = (x32) ? UIntLogBase2(x32) + 32
-                           : UIntLogBase2(static_cast<uint32_t>(x));
+    assert(x > 0);
 
-    return log_base2;
+#if defined(__GNUC__)
+    return 63 - __builtin_clzll(x);
+#else
+    auto x32 = static_cast<uint32_t>(x >> 32);
+    return (x32) ? UIntLogBase2(x32) + 32
+                 : UIntLogBase2(static_cast<uint32_t>(x));
+#endif
 }
 
 template <typename T> struct significand;
