@@ -59,20 +59,20 @@ TEST(FloatToUInt, NaN)
     EXPECT_EQ(nand_uint & 0x7ff0000000000000ll, 0x7ff0000000000000llu);
 }
 
-TEST(FloatExp, PowerOfTwo)
+TEST(FloatBiasedExp, PowerOfTwo)
 {
     for (int exp(-126); exp < 128; ++exp)
     {
         auto f_uint = zorder_knn::detail::FloatToUInt(static_cast<float>(
             std::pow(2.0f, exp)));
-        EXPECT_EQ(zorder_knn::detail::FloatExp(f_uint), exp);
+        EXPECT_EQ(zorder_knn::detail::FloatBiasedExp(f_uint), exp + 127);
     }
 
     for (int exp(-1022); exp < 1024; ++exp)
     {
         auto d_uint = zorder_knn::detail::FloatToUInt(
             std::pow(2.0, exp));
-        EXPECT_EQ(zorder_knn::detail::FloatExp(d_uint), exp);
+        EXPECT_EQ(zorder_knn::detail::FloatBiasedExp(d_uint), exp + 1023);
     }
 }
 

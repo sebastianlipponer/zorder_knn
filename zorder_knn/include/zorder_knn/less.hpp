@@ -67,37 +67,15 @@ FloatToUInt(double x)
 }
 
 inline int
-FloatExp(uint32_t xi)
+FloatBiasedExp(uint32_t xi)
 {
-    // ignore sign bit
-    auto uxi = xi & 0x7fffffffu;
-
-    // inf, nan
-    if (uxi >= 0x7f800000u)
-        return 0;
-
-    // ignore significand
-    uxi = uxi >> 23;
-
-    int exp = (uxi == 0) ? -126 : static_cast<int>(uxi) - 127;
-    return exp;
+    return static_cast<int>((xi & 0x7f800000u) >> 23);
 }
 
 inline int
-FloatExp(uint64_t xi)
+FloatBiasedExp(uint64_t xi)
 {
-    // ignore sign bit
-    auto uxi = xi & 0x7fffffffffffffffll;
-
-    // inf, nan
-    if (uxi >= 0x7ff0000000000000ll)
-        return 0;
-
-    // ignore significand
-    uxi = uxi >> 52;
-
-    int exp = (uxi == 0) ? -1022 : static_cast<int>(uxi) - 1023;
-    return exp;
+    return static_cast<int>((xi & 0x7ff0000000000000ll) >> 52);
 }
 
 inline auto
@@ -174,27 +152,32 @@ template <> struct significand<double> { static constexpr uint8_t nbits = 52; };
 
 template <typename Scalar>
 inline auto
-FloatXorMsb(Scalar p, Scalar q) -> decltype(FloatExp(FloatToUInt(p)))
+FloatXorMsb(Scalar p, Scalar q) -> decltype(FloatBiasedExp(FloatToUInt(p)))
 {
     if (p == q || p == -q) { return std::numeric_limits<int>::min(); }
 
     auto pui = FloatToUInt(p);
     auto qui = FloatToUInt(q);
 
-    auto p_exp = FloatExp(pui);
-    auto q_exp = FloatExp(qui);
+    auto p_exp = FloatBiasedExp(pui);
+    auto q_exp = FloatBiasedExp(qui);
 
+    // A biased exponent of 0 (zero and subnormals) stands for the
+    // exponent 1 - bias, not 0 - bias. Hence, the maximum with 1.
+    constexpr int bias = std::numeric_limits<Scalar>::max_exponent - 1;
+    auto exp = std::max({p_exp, q_exp, 1}) - bias;
+
+    // Equal biased exponents imply equal implicit bits, so only the
+    // stored significand bits can differ.
     if (p_exp == q_exp)
     {
         auto xor_psig_qsig = FloatSig(pui) ^ FloatSig(qui);
 
         if (xor_psig_qsig > 0)
-            return p_exp + UIntLogBase2(xor_psig_qsig) - significand<Scalar>::nbits;
-        else
-            return p_exp;
+            return exp + UIntLogBase2(xor_psig_qsig) - significand<Scalar>::nbits;
     }
 
-    return std::max(p_exp, q_exp);
+    return exp;
 }
 
 } // namespace detail

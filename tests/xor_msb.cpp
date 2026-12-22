@@ -33,13 +33,15 @@ struct Test { double p, q; int xor_msb; };
 void
 TestXorMsb(std::vector<Test> const& tests, bool only_double = false)
 {
+    using zorder_knn::detail::FloatXorMsb;
+
     for (auto const& t : tests)
     {
-        EXPECT_EQ(zorder_knn::detail::FloatXorMsb(t.p, t.q), t.xor_msb);
+        EXPECT_EQ(FloatXorMsb(t.p, t.q), t.xor_msb);
 
         if (!only_double)
         {
-            EXPECT_EQ(zorder_knn::detail::FloatXorMsb(
+            EXPECT_EQ(FloatXorMsb(
                 static_cast<float>(t.p), static_cast<float>(t.q)),
                 t.xor_msb);
         }
@@ -118,4 +120,19 @@ TEST(FloatXorMsb, DifferingSignificand)
         { 1.0, 1.0 + 2.2204460e-16, -52 },
         { 1.0, 1.0 + 4.4408921e-16, -51 }
     }, true);
+}
+
+TEST(FloatXorMsb, Subnormal)
+{
+    using zorder_knn::detail::FloatXorMsb;
+
+    constexpr auto minf = std::numeric_limits<float>::min();
+    EXPECT_EQ(FloatXorMsb(0.5f * minf, minf), -126);
+    EXPECT_EQ(FloatXorMsb(0.0f, 1.5f * minf), -126);
+    EXPECT_EQ(FloatXorMsb(0.25f * minf, 0.5f * minf), -127);
+
+    constexpr auto mind = std::numeric_limits<double>::min();
+    EXPECT_EQ(FloatXorMsb(0.5 * mind, mind), -1022);
+    EXPECT_EQ(FloatXorMsb(0.0, 1.5 * mind), -1022);
+    EXPECT_EQ(FloatXorMsb(0.25 * mind, 0.5 * mind), -1023);
 }
