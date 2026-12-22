@@ -72,8 +72,8 @@ FloatExp(uint32_t xi)
     // ignore sign bit
     auto uxi = xi & 0x7fffffffu;
 
-    // 0, inf, nan
-    if (uxi == 0 || uxi >= 0x7f800000u)
+    // inf, nan
+    if (uxi >= 0x7f800000u)
         return 0;
 
     // ignore significand
@@ -89,8 +89,8 @@ FloatExp(uint64_t xi)
     // ignore sign bit
     auto uxi = xi & 0x7fffffffffffffffll;
 
-    // 0, inf, nan
-    if (uxi == 0 || uxi >= 0x7ff0000000000000ll)
+    // inf, nan
+    if (uxi >= 0x7ff0000000000000ll)
         return 0;
 
     // ignore significand

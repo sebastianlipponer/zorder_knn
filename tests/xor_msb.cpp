@@ -64,6 +64,19 @@ TEST(FloatXorMsb, DifferingSign)
     });
 }
 
+TEST(FloatXorMsb, Zero)
+{
+    TestXorMsb({
+        {  0.0,   0.25, -2 },
+        {  0.0,   1.0,   0 },
+        {  0.0,   1.5,   0 },
+        {  0.0,   4.0,   2 },
+        {  0.25,  0.0,  -2 },
+        { -0.0,   0.25, -2 },
+        {  0.0,  -1.5,   0 }
+    });
+}
+
 TEST(FloatXorMsb, DifferingExponent)
 {
     TestXorMsb({
