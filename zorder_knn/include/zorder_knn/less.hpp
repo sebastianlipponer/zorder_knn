@@ -115,8 +115,6 @@ template <typename Scalar>
 inline auto
 FloatXorMsb(Scalar p, Scalar q) -> decltype(FloatBiasedExp(FloatToUInt(p)))
 {
-    if (p == q || p == -q) { return std::numeric_limits<int>::min(); }
-
     auto pui = FloatToUInt(p);
     auto qui = FloatToUInt(q);
 
@@ -134,8 +132,10 @@ FloatXorMsb(Scalar p, Scalar q) -> decltype(FloatBiasedExp(FloatToUInt(p)))
     {
         auto xor_psig_qsig = FloatSig(pui) ^ FloatSig(qui);
 
-        if (xor_psig_qsig > 0)
-            return exp + UIntLogBase2(xor_psig_qsig) - significand<Scalar>::nbits;
+        // p and q are equal or differ only in their sign.
+        if (xor_psig_qsig == 0) { return std::numeric_limits<int>::min(); }
+
+        return exp + UIntLogBase2(xor_psig_qsig) - significand<Scalar>::nbits;
     }
 
     return exp;
