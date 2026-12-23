@@ -125,8 +125,8 @@ template <typename Point>
 void
 GenerateRandomPoints(std::vector<Point>& points)
 {
-    std::random_device rd;
-    std::mt19937 e2(rd());
+    // The default seed is fixed, so every run uses the same points.
+    std::mt19937 generator;
     using Scalar = typename Point::value_type;
 
     auto bound = static_cast<Scalar>(std::pow(2.0, 3));
@@ -134,7 +134,7 @@ GenerateRandomPoints(std::vector<Point>& points)
 
     std::generate(points.begin(), points.end(), [&] {
         Point p;
-        std::generate(p.begin(), p.end(), [&] { return dist(e2); });
+        std::generate(p.begin(), p.end(), [&] { return dist(generator); });
         return p;
     });
 }
